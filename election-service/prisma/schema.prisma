@@ -1,0 +1,132 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Admin {
+  national_id String @id
+  user        User   @relation(fields: [national_id], references: [national_id])
+}
+
+model Ect {
+  national_id String @id
+  user        User   @relation(fields: [national_id], references: [national_id])
+}
+
+model User {
+  national_id        String @id @db.VarChar(13)
+  first_name         String
+  last_name          String
+  address            String
+  user_type          String // voter/ect/admin
+  electoral_district String
+
+  // Relations
+  admin             Admin?
+  ect               Ect?
+  voter             Voter?
+  votes             Vote[]
+  electoralDistrict ElectoralDistrict @relation(fields: [electoral_district], references: [district_id])
+}
+
+model Voter {
+  national_id String  @id
+  has_voted   Boolean @default(false)
+
+  user User @relation(fields: [national_id], references: [national_id])
+}
+
+model ElectoralDistrict {
+  district_id     String  @id
+  province        String
+  district_number Int
+  ballot_closed   Boolean @default(false)
+
+  // Relations
+  votes           Vote[]
+  users           User[]
+  candidates      Candidate[]
+  electionResults ElectionResult[]
+}
+
+model PoliticalParty {
+  party_id     String @id
+  party_name   String
+  logo_image   String
+  party_policy String
+
+  // Relations
+  candidates     Candidate[]
+  partySummaries PartySummary[]
+}
+
+model Candidate {
+  candidate_id       String @id
+  candidate_number   Int
+  first_name         String
+  last_name          String
+  photo_image        String
+  personal_policy    String
+  party_id           String
+  electoral_district String
+
+  // Relations
+  party             PoliticalParty    @relation(fields: [party_id], references: [party_id])
+  electoralDistrict ElectoralDistrict @relation(fields: [electoral_district], references: [district_id])
+  votes             Vote[]
+  candidateResults  CandidateResult[]
+}
+
+model Vote {
+  vote_id            String   @id
+  voter_id           String
+  candidate_id       String
+  electoral_district String
+  vote_timestamp     DateTime @default(now())
+  last_modified      DateTime @updatedAt
+
+  // Relations
+  voter             User              @relation(fields: [voter_id], references: [national_id])
+  candidate         Candidate         @relation(fields: [candidate_id], references: [candidate_id])
+  electoralDistrict ElectoralDistrict @relation(fields: [electoral_district], references: [district_id])
+}
+
+model ElectionResult {
+  result_id          String   @id
+  electoral_district String
+  closed_timestamp   DateTime
+
+  // Relations
+  electoralDistrict ElectoralDistrict @relation(fields: [electoral_district], references: [district_id])
+  partySummaries    PartySummary[]
+}
+
+model PartySummary {
+  summary_id      String   @id @default(uuid())
+  party_id        String
+  total_seats_won Int
+  last_calculated DateTime
+
+
+  election_result_id String
+  electionResult     ElectionResult @relation(fields: [election_result_id], references: [result_id])
+
+  party            PoliticalParty    @relation(fields: [party_id], references: [party_id])
+  candidateResults CandidateResult[]
+}
+
+model CandidateResult {
+  result_id    String @id @default(uuid())
+  candidate_id String
+  vote_count   Int
+
+  
+  party_summary_id String
+  partySummary     PartySummary @relation(fields: [party_summary_id], references: [summary_id])
+
+  candidate Candidate @relation(fields: [candidate_id], references: [candidate_id])
+}
