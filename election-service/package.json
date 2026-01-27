@@ -1,19 +1,28 @@
 {
   "name": "election-service",
   "version": "1.0.0",
-  "description": "",
+  "description": "Election System Backend API",
   "main": "index.js",
   "type": "commonjs",
   "scripts": {
     "start": "node dist/index.js",
-    "build": "tsc",
+    "build": "tsc && cp -r src/generated dist/",
     "dev": "ts-node src/index.ts"
+  },
+  "prisma": {
+    "seed": "ts-node prisma/seed.ts"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.0.0",
     "@types/node": "^25.0.8",
+    "@types/pg": "^8.16.0",
     "dotenv": "^17.2.3",
     "prisma": "^7.2.0",
     "ts-node": "^10.9.2",
@@ -23,15 +32,20 @@
   "dependencies": {
     "@prisma/adapter-pg": "^7.2.0",
     "@prisma/client": "^7.2.0",
+    "@supabase/supabase-js": "^2.93.0",
     "acorn": "^8.15.0",
     "acorn-walk": "^8.3.4",
     "arg": "^4.1.3",
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "create-require": "^1.1.1",
     "diff": "^4.0.2",
+    "express": "^5.2.1",
     "express-validator": "^7.3.1",
+    "jsonwebtoken": "^9.0.3",
     "make-error": "^1.3.6",
     "multer": "^2.0.2",
+    "pg": "^8.17.2",
     "undici-types": "^7.16.0",
     "v8-compile-cache-lib": "^3.0.1",
     "yn": "^3.1.1"

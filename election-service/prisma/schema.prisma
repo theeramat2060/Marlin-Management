@@ -7,126 +7,99 @@ datasource db {
   provider = "postgresql"
 }
 
+// --- ENUMS ---
+enum UserRole {
+  VOTER // Default role for citizens
+  EC    // Election Commission (Promoted from Voter)
+}
+
+// --- MODELS ---
+
+// 1. Admin (System Administrator)
 model Admin {
-  national_id String @id
-  user        User   @relation(fields: [national_id], references: [national_id])
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  password  String   // Hashed
+  createdAt DateTime @default(now())
 }
 
-model Ect {
-  national_id String @id
-  user        User   @relation(fields: [national_id], references: [national_id])
-}
-
+// 2. User (Voters & EC Staff)
 model User {
-  national_id        String @id @db.VarChar(13)
-  first_name         String
-  last_name          String
-  address            String
-  user_type          String // voter/ect/admin
-  electoral_district String
-
+  id             String    @id @default(uuid())
+  nationalId     String    @unique // 13 Digits
+  password       String    // Hashed
+  title          String    // Mr, Mrs, Ms, etc.
+  firstName      String
+  lastName       String
+  address        String
+  
+  role           UserRole  @default(VOTER)
+  
   // Relations
-  admin             Admin?
-  ect               Ect?
-  voter             Voter?
-  votes             Vote[]
-  electoralDistrict ElectoralDistrict @relation(fields: [electoral_district], references: [district_id])
+  constituencyId Int
+  constituency   Constituency @relation(fields: [constituencyId], references: [id])
+  vote           Vote?        // One-to-One: A user has one active vote
+  
+  createdAt      DateTime     @default(now())
 }
 
-model Voter {
-  national_id String  @id
-  has_voted   Boolean @default(false)
-
-  user User @relation(fields: [national_id], references: [national_id])
-}
-
-model ElectoralDistrict {
-  district_id     String  @id
-  province        String
-  district_number Int
-  ballot_closed   Boolean @default(false)
-
-  // Relations
-  votes           Vote[]
-  users           User[]
-  candidates      Candidate[]
-  electionResults ElectionResult[]
-}
-
-model PoliticalParty {
-  party_id     String @id
-  party_name   String
-  logo_image   String
-  party_policy String
-
+// 3. Constituency
+model Constituency {
+  id             Int         @id @default(autoincrement())
+  province       String
+  districtNumber Int
+  isClosed       Boolean     @default(false)
+  
   // Relations
   candidates     Candidate[]
-  partySummaries PartySummary[]
+  users          User[]
+
+  @@unique([province, districtNumber])
 }
 
-model Candidate {
-  candidate_id       String @id
-  candidate_number   Int
-  first_name         String
-  last_name          String
-  photo_image        String
-  personal_policy    String
-  party_id           String
-  electoral_district String
-
-  // Relations
-  party             PoliticalParty    @relation(fields: [party_id], references: [party_id])
-  electoralDistrict ElectoralDistrict @relation(fields: [electoral_district], references: [district_id])
-  votes             Vote[]
-  candidateResults  CandidateResult[]
-}
-
-model Vote {
-  vote_id            String   @id
-  voter_id           String
-  candidate_id       String
-  electoral_district String
-  vote_timestamp     DateTime @default(now())
-  last_modified      DateTime @updatedAt
-
-  // Relations
-  voter             User              @relation(fields: [voter_id], references: [national_id])
-  candidate         Candidate         @relation(fields: [candidate_id], references: [candidate_id])
-  electoralDistrict ElectoralDistrict @relation(fields: [electoral_district], references: [district_id])
-}
-
-model ElectionResult {
-  result_id          String   @id
-  electoral_district String
-  closed_timestamp   DateTime
-
-  // Relations
-  electoralDistrict ElectoralDistrict @relation(fields: [electoral_district], references: [district_id])
-  partySummaries    PartySummary[]
-}
-
-model PartySummary {
-  summary_id      String   @id @default(uuid())
-  party_id        String
-  total_seats_won Int
-  last_calculated DateTime
-
-
-  election_result_id String
-  electionResult     ElectionResult @relation(fields: [election_result_id], references: [result_id])
-
-  party            PoliticalParty    @relation(fields: [party_id], references: [party_id])
-  candidateResults CandidateResult[]
-}
-
-model CandidateResult {
-  result_id    String @id @default(uuid())
-  candidate_id String
-  vote_count   Int
-
+// 4. Party
+model Party {
+  id         Int         @id @default(autoincrement())
+  name       String      @unique
+  logoUrl    String
+  policy     String      @db.Text
   
-  party_summary_id String
-  partySummary     PartySummary @relation(fields: [party_summary_id], references: [summary_id])
+  candidates Candidate[]
+  
+  createdAt  DateTime    @default(now())
+}
 
-  candidate Candidate @relation(fields: [candidate_id], references: [candidate_id])
+// 5. Candidate
+model Candidate {
+  id             Int          @id @default(autoincrement())
+  title          String
+  firstName      String
+  lastName       String
+  number         Int
+  imageUrl       String
+  
+  // Relations
+  partyId        Int
+  party          Party        @relation(fields: [partyId], references: [id])
+  constituencyId Int
+  constituency   Constituency @relation(fields: [constituencyId], references: [id])
+  votes          Vote[]
+  
+  createdAt      DateTime     @default(now())
+  
+  @@unique([constituencyId, number])
+}
+
+// 6. Vote
+model Vote {
+  id          String    @id @default(uuid())
+  
+  userId      String    @unique
+  user        User      @relation(fields: [userId], references: [id])
+  
+  candidateId Int
+  candidate   Candidate @relation(fields: [candidateId], references: [id])
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }
